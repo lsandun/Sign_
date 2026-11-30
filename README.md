@@ -171,12 +171,6 @@ TF_CPP_MIN_LOG_LEVEL=2
 
 The upload form lists PDF as an accepted file type, but the current processing path reads the uploaded file with `cv2.imread()`, which handles image files rather than PDF documents. Use PNG, JPG, or JPEG for the current implementation; PDF page-to-image conversion would need to be added before PDF uploads can be processed reliably.
 
-## ⚠️ Research and Privacy Note
-
-This is an educational/research project. Signature images and student registration identifiers are sensitive personal data. Use consented or synthetic samples for demonstrations, do not publish identifiable student signatures or registration codes, and add appropriate authentication, access control, retention, and secure-upload protections before any real institutional deployment.
-
----
-
 ## 👨‍💻 Author
 
 **Lakshan Sandun**  
