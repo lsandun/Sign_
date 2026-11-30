@@ -1,290 +1,183 @@
-# Signature Verification System
+# AI-Powered Signature Verification System
 
-A comprehensive AI-powered signature verification system that uses YOLOv8 for signature detection and a custom neural network for signature verification. The system can process signature sheets containing multiple student signatures and verify them against reference signatures stored in a structured dataset.
+A Flask-based signature verification application that combines YOLOv8 signature and registration-code detection, OCR-based student registration-code extraction, and a neural-network similarity model to review signatures against reference samples.
+
+## 🎬 Project Demonstration
+
+I shared a screen-recorded walkthrough of the application on LinkedIn:
+
+[**Watch the Signature Verification System demo on LinkedIn**](https://lnkd.in/p/gS4AbVhM)
+
+The video link is the LinkedIn post supplied by the project author.
+
+## 🖥️ Application UI Walkthrough
+
+The following visuals are source-derived previews based on the current Flask templates and CSS. They are illustrative recreations of the interface, not screenshots captured from a live browser session.
+
+### 1. Upload Signature Sheet
+
+![Signature Verification System upload page preview](docs/images/signature-verification-upload-ui.svg)
+
+The upload page provides a file-selection control and an **Upload and Verify** action. The current HTML form accepts PNG, JPG, JPEG, and PDF file selections.
+
+### 2. Processing State
+
+![Signature Verification System processing overlay preview](docs/images/signature-verification-processing-ui.svg)
+
+After submission, the page displays a loading overlay while the request is processed. The percentage shown in the existing front-end script is a visual timer, not a measurement of actual backend processing progress.
+
+### 3. Verification Results
+
+![Signature Verification System results page preview](docs/images/signature-verification-results-ui.svg)
+
+The results page displays each processed registration code, its Genuine/Fake classification, and a confidence value. The page also offers **Download CSV** and **Back to Upload** actions. All rows and values in this preview are fictional placeholders.
+
+---
 
 ## 🚀 Features
 
-- **Multi-Signature Detection**: Automatically detects and extracts signatures from signature sheets using YOLOv8
-- **Registration Code Extraction**: OCR-based extraction of student registration codes (SEU/IS/20/XX/XXX format)
-- **AI-Powered Verification**: Deep learning model for signature authenticity verification
-- **Web Interface**: Flask-based web application for easy file upload and result viewing
-- **CSV Export**: Automatic generation of verification results in CSV format
-- **Batch Processing**: Process multiple signatures from a single sheet simultaneously
+- **Multi-Signature Detection**: Detects signature and registration-code regions in a signature sheet using a YOLO model.
+- **Registration Code Extraction**: Uses Tesseract OCR and a registration-code pattern to read student registration codes.
+- **AI-Powered Verification**: Compares extracted signatures with genuine reference signatures using a TensorFlow/Keras verification model.
+- **Web Interface**: Flask-based upload and results pages.
+- **CSV Export**: Saves the verification results and provides a CSV download.
+- **Batch Processing**: Processes multiple detected signatures from one signature sheet.
 
 ## 📋 Prerequisites
 
 - Python 3.8+
 - Tesseract OCR
-- CUDA-compatible GPU (optional, for faster processing)
+- CUDA-compatible GPU (optional; the current app configuration forces CPU usage)
 
 ## 🛠️ Installation
 
 1. **Clone the repository**
+
    ```bash
    git clone https://github.com/lsandun/Sign_.git
-   cd signature-verification-system
+   cd Sign_
    ```
 
-2. **Create virtual environment**
+2. **Create and activate a virtual environment**
+
    ```bash
    python -m venv env
-   # On Windows
+
+   # Windows
    env\Scripts\activate
-   # On Linux/Mac
+
+   # Linux / macOS
    source env/bin/activate
    ```
 
-3. **Install dependencies**
+3. **Install Python dependencies**
+
    ```bash
    pip install -r requirements.txt
    ```
 
 4. **Install Tesseract OCR**
-   - **Windows**: Download from [GitHub](https://github.com/UB-Mannheim/tesseract/wiki)
-   - **Linux**: `sudo apt-get install tesseract-ocr`
-   - **Mac**: `brew install tesseract`
 
-5. **Download pre-trained models**
-   - Place `best.pt` (YOLOv8 model) in `models/` directory
-   - Place `signature_verification_model.keras` in `models/` directory
+   - **Windows**: Install from [UB Mannheim's Tesseract builds](https://github.com/UB-Mannheim/tesseract/wiki).
+   - **Linux**: `sudo apt-get install tesseract-ocr`
+   - **macOS**: `brew install tesseract`
+
+5. **Check model files**
+
+   The repository includes the model files under `models/`:
+
+   - `models/best.pt` — YOLO detection model.
+   - `models/signature_verification_model.keras` — signature verification model.
+
+## 🏃‍♂️ Run the Application
+
+Start the Flask application:
+
+```bash
+python app.py
+```
+
+Open the application at [http://localhost:5000](http://localhost:5000), select a signature-sheet image, and submit it for verification.
+
+## 🔄 Processing Workflow
+
+1. The user uploads a signature sheet.
+2. The YOLO model detects registration-code and signature regions.
+3. Tesseract OCR reads and validates the registration code.
+4. Each detected signature is associated with a registration code.
+5. The verification model compares the signature with reference samples in the corresponding student's `genuine/` folder.
+6. The application records the result and confidence value.
+7. The results page displays the verification table and allows CSV export.
+
+## 🧠 Technical Details
+
+### Signature Detection
+
+- YOLO model loaded from `models/best.pt`.
+- Detection confidence threshold: `0.5`.
+- Class 0: registration-code region.
+- Class 1: signature region.
+
+### Registration Code OCR
+
+- Engine: Tesseract OCR.
+- Expected format in the current application code: `SEU/IS/20/XX/000` (with the corresponding two-letter group and three-digit number).
+- OCR configuration restricts recognition to uppercase letters, digits, and slashes.
+
+### Signature Verification
+
+- Model: custom TensorFlow/Keras model.
+- Input preprocessing: grayscale, resized to `64 × 64`, and normalized.
+- Verification threshold used by the Flask application: `0.3`.
+- Similarity is returned as a percentage-style confidence value.
 
 ## 📁 Project Structure
 
-```
-signature-verification-system/
-├── app.py                          # Main Flask application
-├── signature_extraction.py         # Signature detection and extraction
-├── signature_verification.py       # Signature verification logic
-├── requirements.txt                # Python dependencies
-├── models/                         # Pre-trained models
-│   ├── best.pt                     # YOLOv8 detection model
-│   └── signature_verification_model.keras  # Verification model
-├── dataset/                        # Reference signatures dataset
-│   ├── SEU_IS_20_BS_034/
-│   │   └── genuine/                # Genuine signatures for student
-│   ├── SEU_IS_20_PS_049/
-│   │   └── genuine/
-│   └── ...
-├── templates/                      # HTML templates
-│   ├── index.html                  # Upload page
-│   └── results.html                # Results display page
-├── static/                         # Static files
+```text
+Sign_/
+├── app.py
+├── signature_extraction.py
+├── signature_verification.py
+├── requirements.txt
+├── models/
+│   ├── best.pt
+│   └── signature_verification_model.keras
+├── dataset/
+│   └── <student-registration-code>/
+│       └── genuine/
+├── templates/
+│   ├── index.html
+│   └── results.html
+├── static/
 │   ├── css/
-│   │   └── style.css               # Styling
-│   └── results.csv                 # Generated results
-└── uploads/                        # Temporary upload storage
+│   │   └── style.css
+│   └── results.csv
+├── uploads/
+└── docs/
+    └── images/
+        ├── signature-verification-upload-ui.svg
+        ├── signature-verification-processing-ui.svg
+        └── signature-verification-results-ui.svg
 ```
 
-## 🏃‍♂️ Usage
+## ⚙️ Configuration Notes
 
-1. **Start the application**
-   ```bash
-   python app.py
-   ```
+The current application sets the following environment variables:
 
-2. **Access the web interface**
-   - Open browser and navigate to `http://localhost:5000`
-   - Upload a signature sheet (PNG, JPG, JPEG, or PDF)
-
-3. **View results**
-   - Results are displayed in the web interface
-   - Download CSV file for detailed analysis
-
-## 🔧 Configuration
-
-### Environment Variables
 ```bash
-# Force CPU usage (set to -1 for CPU, 0 for GPU)
 CUDA_VISIBLE_DEVICES=-1
-
-# Reduce TensorFlow logging
 TF_CPP_MIN_LOG_LEVEL=2
 ```
 
-### Model Parameters
-- **YOLO Confidence Threshold**: 0.5 (in `detect_and_extract()`)
-- **Verification Threshold**: 0.3 (in `verify_with_student_folder()`)
-- **Image Preprocessing**: 64x64 grayscale (in `preprocess_image()`)
+The upload form lists PDF as an accepted file type, but the current processing path reads the uploaded file with `cv2.imread()`, which handles image files rather than PDF documents. Use PNG, JPG, or JPEG for the current implementation; PDF page-to-image conversion would need to be added before PDF uploads can be processed reliably.
 
-## 📊 System Architecture
+## ⚠️ Research and Privacy Note
 
-### Sequence Diagram
-
-```mermaid
-sequenceDiagram
-    participant User
-    participant Flask
-    participant YOLO
-    participant OCR
-    participant Verification
-    participant Dataset
-    participant CSV
-
-    User->>Flask: Upload signature sheet
-    Flask->>Flask: Save file to uploads/
-    Flask->>YOLO: Detect signatures & regcodes
-    YOLO->>Flask: Return bounding boxes
-    
-    loop For each detected signature
-        Flask->>OCR: Extract registration code
-        OCR->>Flask: Return SEU/IS/20/XX/XXX
-        Flask->>Dataset: Find student folder
-        Dataset->>Flask: Return genuine signatures
-        
-        loop For each genuine signature
-            Flask->>Verification: Compare signatures
-            Verification->>Flask: Return similarity score
-        end
-        
-        Flask->>Flask: Determine authenticity
-    end
-    
-    Flask->>CSV: Export results
-    Flask->>User: Display results page
-    User->>Flask: Download CSV
-    Flask->>User: Send CSV file
-```
-
-### Activity Diagram
-
-```mermaid
-flowchart TD
-    A[Start] --> B[Upload Signature Sheet]
-    B --> C{File Valid?}
-    C -->|No| D[Return Error]
-    C -->|Yes| E[Save File]
-    E --> F[Load YOLO Model]
-    F --> G[Detect Objects]
-    G --> H[Extract Registration Codes]
-    G --> I[Extract Signatures]
-    
-    H --> J[OCR Processing]
-    J --> K[Validate SEU Format]
-    K --> L{Valid Code?}
-    L -->|No| M[Skip Signature]
-    L -->|Yes| N[Find Student Folder]
-    
-    I --> O[Preprocess Signature]
-    N --> P{Student Exists?}
-    P -->|No| Q[Mark as Unknown]
-    P -->|Yes| R[Load Genuine Signatures]
-    
-    O --> S[Compare with References]
-    R --> S
-    S --> T[Calculate Similarity]
-    T --> U{Similarity > Threshold?}
-    U -->|Yes| V[Mark as Genuine]
-    U -->|No| W[Mark as Fake]
-    
-    V --> X[Store Result]
-    W --> X
-    M --> X
-    Q --> X
-    
-    X --> Y{More Signatures?}
-    Y -->|Yes| H
-    Y -->|No| Z[Generate CSV]
-    Z --> AA[Display Results]
-    AA --> BB[End]
-```
-
-## 🔍 Technical Details
-
-### Signature Detection (YOLOv8)
-- **Model**: Custom-trained YOLOv8 model (`best.pt`)
-- **Classes**: 
-  - Class 0: Registration codes
-  - Class 1: Signatures
-- **Confidence Threshold**: 0.5
-- **Output**: Bounding boxes and class predictions
-
-### Registration Code Extraction (OCR)
-- **Engine**: Tesseract OCR
-- **Pattern**: `SEU/IS/20/[A-Z]{2}/\d{3}`
-- **Preprocessing**: Grayscale conversion, adaptive thresholding
-- **Validation**: Regex pattern matching
-
-### Signature Verification (Neural Network)
-- **Model**: Custom Siamese network (`signature_verification_model.keras`)
-- **Architecture**: 
-  - Input: 64x64 grayscale images
-  - Custom loss: `confidence_penalty_loss`
-  - Output: Similarity score (0-1)
-- **Threshold**: 0.3 for genuine classification
-
-### Dataset Structure
-```
-dataset/
-├── SEU_IS_20_BS_034/
-│   └── genuine/
-│       ├── original_5_1.png
-│       ├── original_5_10.png
-│       └── ...
-├── SEU_IS_20_PS_049/
-│   └── genuine/
-│       ├── original_4_1.png
-│       └── ...
-```
-
-## 📈 Performance Metrics
-
-- **Detection Accuracy**: ~95% (YOLOv8)
-- **OCR Accuracy**: ~90% (Tesseract with preprocessing)
-- **Verification Accuracy**: ~85% (Custom neural network)
-- **Processing Speed**: ~2-5 seconds per signature sheet
-
-## 🐛 Troubleshooting
-
-### Common Issues
-
-1. **Tesseract not found**
-   ```bash
-   # Windows: Set path in signature_extraction.py
-   pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
-   ```
-
-2. **CUDA out of memory**
-   ```bash
-   # Set environment variable
-   export CUDA_VISIBLE_DEVICES=-1
-   ```
-
-3. **Model loading errors**
-   - Ensure models are in `models/` directory
-   - Check file permissions
-   - Verify model file integrity
-
-### Debug Mode
-```bash
-# Enable debug logging
-python app.py --debug
-```
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
-
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 🙏 Acknowledgments
-
-- YOLOv8 by Ultralytics for object detection
-- Tesseract OCR for text recognition
-- TensorFlow/Keras for deep learning framework
-- Flask for web framework
-
-## 📞 Support
-
-For support and questions:
-- Contact: lsandun119@gmail.com
- 
+This is an educational/research project. Signature images and student registration identifiers are sensitive personal data. Use consented or synthetic samples for demonstrations, do not publish identifiable student signatures or registration codes, and add appropriate authentication, access control, retention, and secure-upload protections before any real institutional deployment.
 
 ---
 
-**Note**: This system is designed for educational and research purposes. For production use, additional security measures and validation should be implemented. 
+## 👨‍💻 Author
+
+**Lakshan Sandun**  
+[GitHub](https://github.com/lsandun) · [LinkedIn](https://www.linkedin.com/in/lakshan-sandun/) · [Email](mailto:lsandun119@gmail.com)
